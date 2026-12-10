@@ -147,3 +147,11 @@ A cidade é sintética, e os custos (nós sensores, *gateways*, diesel, mão de 
 ## Licença
 
 MIT. Veja `LICENSE`.
+
+Análises da v17 do artigo: `wrsim/analysis_zmatch.py` também calcula os intervalos de 90% dos λ∗ e o preço do nó sensor que zera o VPL de P2 frente a B2 com a conversão integral das horas (`node_be_P2_B2`). `wrsim/experiments_frota2.py` roda P0 com no máximo dois turnos por dia nos casos reais (CV de 0,30 e 0,90) e a compara com B2 no mesmo nível de transbordos. `wrsim/cv_amostral.py` estima o erro do CV calculado com 7, 14 e 28 dias de pesagem diária de 10 contêineres.
+
+```bash
+python -m wrsim.experiments_frota2 --workers 8
+python -m wrsim.experiments_frota2 --analyse
+python -m wrsim.cv_amostral
+```

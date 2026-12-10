@@ -1,0 +1,61 @@
+{
+ "nota": "P0 com no m\u00e1ximo dois turnos por dia, interpolada no n\u00edvel de transbordos de B2",
+ "santa_helena": [
+  {
+   "cv": 0.3,
+   "h_P0_B2": NaN,
+   "h_P0_B2_ci": null,
+   "lam_P0_B2_hour": null,
+   "lam_P0_B2_hour_ci": null,
+   "h_P0_B2_sem_limite": -10.081913516314744,
+   "lam_P0_B2_hour_sem_limite": 0.0
+  },
+  {
+   "cv": 0.9,
+   "h_P0_B2": -9.793025882082073,
+   "h_P0_B2_ci": [
+    -10.12697078105333,
+    -9.46166963782998
+   ],
+   "lam_P0_B2_hour": 0.0,
+   "lam_P0_B2_hour_ci": [
+    0.0,
+    0.0
+   ],
+   "h_P0_B2_sem_limite": -1.8227380434420626,
+   "lam_P0_B2_hour_sem_limite": Infinity
+  }
+ ],
+ "sao_miguel": [
+  {
+   "cv": 0.3,
+   "h_P0_B2": NaN,
+   "h_P0_B2_ci": [
+    -14.47890222646011,
+    -14.402039378585913
+   ],
+   "lam_P0_B2_hour": null,
+   "lam_P0_B2_hour_ci": [
+    0.3474500076562432,
+    0.3555317471632301
+   ],
+   "h_P0_B2_sem_limite": -15.786737735725232,
+   "lam_P0_B2_hour_sem_limite": 0.3789822425208223
+  },
+  {
+   "cv": 0.9,
+   "h_P0_B2": -0.163746975162693,
+   "h_P0_B2_ci": [
+    -0.7043343126230012,
+    0.4128648410490199
+   ],
+   "lam_P0_B2_hour": 4.012684933639448,
+   "lam_P0_B2_hour_ci": [
+    3.264159076551912,
+    5.280334862745818
+   ],
+   "h_P0_B2_sem_limite": -1.6348102717016033,
+   "lam_P0_B2_hour_sem_limite": Infinity
+  }
+ ]
+}

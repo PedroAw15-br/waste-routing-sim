@@ -88,25 +88,37 @@ def analyse(G, grp, p, boot, rng):
         row = {"B2_ovf": b2["ovf_month"], "B2_h": b2["crew_h_d"]}
         for pol, m in (("P0", m0), ("P2", m2)):
             row[f"h_{pol}_B2"] = np.nan if m is None else 100 * (m["crew_h_d"] / b2["crew_h_d"] - 1)
+        A = {"B2": annual(b2, annual_t)}
+        if m0: A["P0"] = annual(m0, annual_t)
+        if m2: A["P2"] = annual(m2, annual_t)
+        lam = lambda a, b, s, u="hour", c=costs: breakeven_labor_share(c, n_nodes, A[a], A[b], u, s) if a in A and b in A else None
+        row.update({"lam_P0_B2_hour": lam("B2", "P0", "p0"), "lam_P2_B2_hour": lam("B2", "P2", "iot"),
+                    "lam_sens_hour": lam("P0", "P2", "sensors")})
         if k == 0:
-            A = {"B2": annual(b2, annual_t)}
-            if m0: A["P0"] = annual(m0, annual_t)
-            if m2: A["P2"] = annual(m2, annual_t)
-            lam = lambda a, b, s, u="hour": breakeven_labor_share(costs, n_nodes, A[a], A[b], u, s) if a in A and b in A else None
-            row.update({"lam_P0_B2_hour": lam("B2", "P0", "p0"), "lam_P2_B2_hour": lam("B2", "P2", "iot"),
-                        "lam_sens_hour": lam("P0", "P2", "sensors"), "lam_sens_shift": lam("P0", "P2", "sensors", "shift"),
+            row.update({"lam_sens_shift": lam("P0", "P2", "sensors", "shift"),
                         "lam_P0_B2_shift": lam("B2", "P0", "p0", "shift"), "lam_P2_B2_shift": lam("B2", "P2", "iot", "shift"),
                         "crew_h_ano": {pol: a["crew_h"] for pol, a in A.items()}})
+            # preço do nó (hardware, R$) que zera o VPL com a conversão integral das horas:
+            # λ* = need/s1 é afim no preço do nó, então basta avaliar em dois preços
+            for key, (a, b, s) in {"node_be_P2_B2": ("B2", "P2", "iot"), "node_be_sens": ("P0", "P2", "sensors")}.items():
+                l0 = lam(a, b, s, "hour", replace(costs, node_hw_rs=0.0)); l1 = lam(a, b, s, "hour", replace(costs, node_hw_rs=100.0))
+                if l0 is None or not np.isfinite(l0) or not np.isfinite(l1) or l1 == l0:
+                    row[key] = None
+                else:
+                    row[key] = float(100.0 * (1.0 - l0) / (l1 - l0))
             row["curvas"] = {pol: sorted((z, float(np.mean([G[(grp, pol, z)][r]["ovf_month"] for r in sel])),
                                           float(np.mean([G[(grp, pol, z)][r]["crew_h_d"] for r in sel])))
                                          for (g, pp, z) in G if g == grp and pp == pol) for pol in ("P0", "P2")}
             head = row
         else:
-            for kk in ("h_P0_B2", "h_P2_B2"):
-                boots[kk].append(row[kk])
+            for kk in ("h_P0_B2", "h_P2_B2", "lam_P0_B2_hour", "lam_P2_B2_hour", "lam_sens_hour"):
+                boots[kk].append(np.nan if row.get(kk) is None else row[kk])
     for kk, v in boots.items():
         v = np.array(v); ok = np.isfinite(v)
         head[f"{kk}_ci"] = [float(np.percentile(v[ok], 5)), float(np.percentile(v[ok], 95))] if ok.any() else None
+        if kk.startswith("lam"):
+            head[f"{kk}_p_lt1"] = float(np.mean(v[ok] < 1)) if ok.any() else None
+            continue
         head[f"{kk}_frac_neg"] = float(np.mean(v[ok] < 0)) if ok.any() else None
     head["n_reps"] = int(len(reps))
     return head
@@ -163,11 +175,16 @@ def main():
         print("==", name)
         for s in out[name]["sweep"]:
             print(f"  cv {s['cv']:.2f}  hP0 {s['h_P0_B2']:+6.1f} {[round(x, 1) for x in s['h_P0_B2_ci']]}  hP2 {s['h_P2_B2']:+6.1f}"
-                  f"  λP0×B2 {f(s['lam_P0_B2_hour'])}  λP2×B2 {f(s['lam_P2_B2_hour'])}  λsens {f(s['lam_sens_hour'])}  λsens/turno {f(s['lam_sens_shift'])}")
+                  f"  λP0×B2 {f(s['lam_P0_B2_hour'])}  λP2×B2 {f(s['lam_P2_B2_hour'])}  λsens {f(s['lam_sens_hour'])}  λsens/turno {f(s['lam_sens_shift'])}"
+                  "\n           "
+                  f"IC λP2×B2 {s.get('lam_P2_B2_hour_ci')}  IC λsens {s.get('lam_sens_hour_ci')}  IC λP0 {s.get('lam_P0_B2_hour_ci')}"
+                  f"  nó P2×B2 {s.get('node_be_P2_B2')}  nó sens {s.get('node_be_sens')}")
     if "cal_syn" in out:
         s = out["cal_syn"]
         print(f"== cal_syn  hP0 {s['h_P0_B2']:+.1f} {s['h_P0_B2_ci']}  hP2 {s['h_P2_B2']:+.1f}  λP0×B2 {f(s['lam_P0_B2_hour'])}"
-              f"  λP2×B2 {f(s['lam_P2_B2_hour'])}  λsens {f(s['lam_sens_hour'])}  curvas {s['curvas']}  B2 {s['B2_ovf']:.1f}")
+              f"  λP2×B2 {f(s['lam_P2_B2_hour'])}  λsens {f(s['lam_sens_hour'])}  B2 {s['B2_ovf']:.1f}"
+              "\n           "
+              f"IC λP2×B2 {s.get('lam_P2_B2_hour_ci')}  IC λsens {s.get('lam_sens_hour_ci')}  nó P2×B2 {s.get('node_be_P2_B2')}  nó sens {s.get('node_be_sens')}")
 
 
 if __name__ == "__main__":
