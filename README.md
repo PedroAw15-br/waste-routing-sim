@@ -78,6 +78,14 @@ python -m wrsim.experiments_real_extra --out results_real_extra --workers 8
 python -m wrsim.analysis_real --res results_real --extra results_real_extra --data results --fig figures
 ```
 
+Comparação no mesmo nível de serviço (v16 do artigo): na varredura acima, P0 e P2 usam z = 2,33 em todo CV e transbordam menos que B2, de modo que a diferença de horas mistura esforço e nível de serviço. `wrsim/experiments_zmatch.py` roda P0 (z de −1,0 a 1,645) e P2 (z de 0,5 a 1,645) em cada CV dos casos reais, com as mesmas replicações 1 a 20 da varredura original (números aleatórios comuns), e `wrsim/experiments_zmatch_cal.py` faz o mesmo na cidade sintética calibrada com Wyndham. `wrsim/analysis_zmatch.py` interpola, em log dos transbordos, as horas, os turnos, as horas extras, o diesel e a quilometragem de cada regra no nível de transbordos de B2, calcula λ∗ e os intervalos por reamostragem pareada e gera a Figura 4 do artigo (`figures/fig11_mesmo_nivel.png`). `wrsim/resumo_cv.py` lista horas e transbordos médios da varredura com z fixo.
+
+```bash
+python -m wrsim.experiments_zmatch --out results_zmatch --workers 8
+python -m wrsim.experiments_zmatch_cal --out results_zmatch --workers 8
+python -m wrsim.analysis_zmatch --fig figures
+```
+
 Locais dos casos reais: os aterros usam as coordenadas declaradas ao SINISA 2023 (Santa Helena: Aterro Sanitário Paraná Ambiental, em Cascavel; São Miguel do Iguaçu: aterro controlado municipal), conferidas em imagem de satélite; as garagens (`garage_latlon`) são a base local da empresa contratada em Santa Helena e o Pátio de Máquinas da Prefeitura de São Miguel do Iguaçu, localizados no Google Maps. A saída urbana (`exit_latlon`) é o ponto em que a rota do OSRM até o aterro cruza a borda urbana do modelo, e `landfill_km` é o restante dessa rota (Santa Helena: PR-495, ao sul, 129,1 km de 131,6 km; São Miguel do Iguaçu: PR-497, ao norte, 8,1 km de 11,7 km). A Figura 6 (compromisso horas × transbordos) é gerada por `python -m wrsim.fig_fronteira --summary results/summary.json --out figures/fig6_fronteira.png`.
 Precisão dos locais: saída e garagem são presas à malha por projeção sobre a via mais próxima (`_attach` em `city.py`), e não pelo nó mais próximo; a garagem fora das vias mapeadas recebe um acesso de 1,3 × a distância em linha reta. O centro comercial (`center_latlon`) é a prefeitura de cada município, onde se concentra o comércio no OpenStreetMap; os pontos a até 450 m dela formam o setor coletado diariamente na B2. As rotas do OSRM ficam em `results/rota_osrm_*.json`, e a Figura 9 (mapa dos casos reais) é gerada por `python -m wrsim.fig_casos_reais --data results --out figures/fig9_casos_reais.png`.
 
